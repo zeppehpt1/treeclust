@@ -1,32 +1,17 @@
-# Base image
-FROM python:3.8
+FROM python:3.14-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 
 WORKDIR /treeclust
+ENV UV_PYTHON_DOWNLOADS=never
 
-# Add dependencies and channel information
-COPY environment.yaml .
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-dev --no-cache
 
-# Install base utilities for conda and opencv
 RUN apt-get update \
-    && apt-get install -y build-essential \
-    && apt-get install -y wget \
-    && apt-get install -y libgl1 \
-    && apt-get clean \
+    && apt-get install -y --no-install-recommends libexpat1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install miniconda
-ENV CONDA_DIR /opt/conda
-RUN wget --quiet https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O ~/miniconda.sh && \
-    /bin/bash ~/miniconda.sh -b -p /opt/conda
+COPY treeclust/ treeclust/
 
-# Put conda in path so we can use conda activate
-ENV PATH=$CONDA_DIR/bin:$PATH
-
-RUN conda config --add channels conda-forge \
-    && conda install mamba \
-    && mamba env create -f environment.yaml
-
-# Add files
-COPY . .
-
-CMD ["conda", "run", "-n", "treeclust", "python", "treeclust/__main__.py"]
+CMD [".venv/bin/python", "treeclust/__main__.py"]

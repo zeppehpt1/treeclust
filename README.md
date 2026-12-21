@@ -13,7 +13,7 @@ The data used for training the tree detection and delineation model, as well as 
 
 Image files (orthomosaics), corresponding shapefiles with information about the location and species of the trees, and corresponding ground truth mask image files, if applicable.
 
-**Note**: The whole process is primarily tested under Linux, but should also work under other operating systems. You may need to use different file paths and working with conda could be different.
+**Note**: The whole process is primarily tested under Linux, but should also work under other operating systems. You may need to adjust file paths for your system.
 
 ## Getting started
 
@@ -37,15 +37,13 @@ This scheme, which starts with the extraction of single trees, visually describe
 
 ## Docker setup
 
-Create a new folder for the application and create the files "docker-compose.yaml" and "conifg.env" in this folder:
+Run the Docker commands from the repository root. The Compose file uses `config.env` and mounts `data/` and `models/` from that directory.
+
+Build the current checkout with Python 3.14, CPU PyTorch wheels, and the dependencies in `uv.lock`.
 
 ```bash
-mkdir treeclust
-cd treeclust
-touch docker-compose.yaml config.env
+docker build -f docker/dockerfile -t zeppeh/treeclust:latest .
 ```
-
-In the Docker folder of the repository there is a sample docker-compose file that downloads the latest image, searches for the configuration file and finally assigns two volumes - one for the data sets and another for the pretrained models. This ensures that the trained models are not downloaded again and again when the container is running. Now, simply copy the contents of the docker-compose file into your newly created `docker-compose.yaml`.
 
 The configuration file defines the following parameters:
 ```
@@ -55,11 +53,11 @@ NUMBER_OF_CLASSES=10 # Number of ground truth classes in the dataset
 EXPERIMENT_RUNS=5 # how often the pipeline should be executed
 ```
 
-Once you have your data set available, I recommend that you create the data folder within your newly created treeclust folder. Then copy the contents of your dataset into the data folder. The resulting folder structure will look like this:
+Place each dataset in its own subdirectory under `data/`.
 
 ```
 treeclust
-│   docker-compose.yaml
+│   docker/docker-compose.yaml
 │   config.env
 │
 └───data
@@ -79,41 +77,37 @@ treeclust
 │   └second_dataset
 ```
 
-Everything is now ready to launch the container and start the pipeline:
+Run the pipeline with Compose.
 
 ```bash
-docker compose run
+docker compose --project-directory . -f docker/docker-compose.yaml run --rm treeclust
 ```
 
 You can then evaluate your results by examining the final `.pickle` file in the results folder, for example with the Python package pandas.
 
 ## Non-Docker setup
 
-Setting up folders and the environment:
+Install uv, then clone and sync the project. [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```bash
-mkdir treeclust
-cd treeclust
 git clone https://github.com/zeppehpt1/treeclust.git
-conda env create --file envrionment.yaml # or use mamba
-mkdir data
+cd treeclust
+uv sync --locked
 ```
 
-Now insert your dataset into the newly created data folder. You can then change the parameters in the `config.env` file as required.
-
-Activate the environment and run the code:
+uv installs Python 3.14 if needed and creates the project environment in `.venv`. Set `DATASETS_PATH` in `config.env` to the portion of the dataset directory path after your home directory, including the leading slash. For example, use `/treeclust/data` for `$HOME/treeclust/data`. Place your dataset in the subdirectory named by `SITE`, then run the pipeline from the repository root.
 
 ```bash
-conda activate treeclust
-python treeclust/__main__.py
+uv run --locked python treeclust/__main__.py
 ```
 
-**Note**: When using conda, I strongly recommend checking and activating the libmamba solver if it is not selected.
+To use the environment in a notebook editor, select `.venv/bin/python` (or `.venv/Scripts/python.exe` on Windows) as its Python kernel.
+
+Refresh the lockfile and sync the environment to upgrade dependencies.
 
 ```bash
-conda config --show-sources
-conda config --set solver libmamba
-conda config --set solver classic # reverts to default solver
+uv lock --upgrade
+uv sync --locked
 ```
 
 ## TODOs

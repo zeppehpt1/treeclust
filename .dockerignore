@@ -1,6 +1,6 @@
 # python
 
-__pycache__
+**/__pycache__
 *.pyc
 *.pyo
 *.pyd
@@ -22,7 +22,7 @@ coverage.xml
 .hypothesis
 
 # folders
-/conda-recipe
+.venv
 /data
 /docker
 /imgs

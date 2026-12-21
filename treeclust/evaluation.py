@@ -7,13 +7,13 @@ from typing import Tuple, Union
 from geopandas import GeoDataFrame
 from pathlib import Path, PosixPath
 from tqdm import tqdm
-from fcmeans import FCM
 from scipy.stats import shapiro
 from sklearn.cluster import KMeans, AgglomerativeClustering, OPTICS
 from sklearn.decomposition import PCA
 from sklearn.metrics import f1_score
 
 import label_tools as lt
+from fuzzy import fuzzy_cluster_labels
 from constants import SITE
 
 
@@ -175,9 +175,9 @@ def calc_multiple_means(
             model.fit(reduced)
             labels_unmatched = model.labels_
         elif cluster_alg == "fc-means":
-            model = FCM(n_clusters=num_clusters, random_state=RANDOM_SEEDS[SEED])
-            model.fit(reduced)
-            labels_unmatched = model.predict(reduced)
+            labels_unmatched = fuzzy_cluster_labels(
+                reduced, num_clusters, RANDOM_SEEDS[SEED]
+            )
         elif cluster_alg == "agglo":
             model = AgglomerativeClustering(n_clusters=num_clusters)
             model.fit(reduced)

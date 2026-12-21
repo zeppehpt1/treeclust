@@ -1,13 +1,11 @@
 import geopandas as gpd
 import pandas as pd
 import rioxarray
-import fiona
 import rasterio
 
 from glob import glob
 from pathlib import Path
 from geocube.api.core import make_geocube
-from fiona.crs import from_epsg
 from shapely.geometry import Polygon
 from shapely.validation import make_valid
 from rasterio.mask import mask
@@ -34,11 +32,7 @@ def remove_intersecting_crowns(larger_geo_df, smaller_geo_df):
 
 
 def get_geo_df(polys, epsg_code: str):
-    coords_gdf = gpd.GeoDataFrame()
-    coords_poly = Polygon(polys)
-    coords_gdf.loc[0, "geometry"] = coords_poly
-    coords_gdf.crs = from_epsg(epsg_code)
-    return coords_gdf
+    return gpd.GeoDataFrame(geometry=[Polygon(polys)], crs=f"EPSG:{epsg_code}")
 
 
 def extract_single_aois(aoi_filepath, epsg_code):
@@ -194,8 +188,7 @@ def extract_crowns_with_labels_from_aois(
 def create_mask_from_shapefile(
     shapefile_filepath, corresponding_orthomosaic_filepath, output_path
 ):
-    with fiona.open(shapefile_filepath, "r") as shapefile:
-        shapes = [feature["geometry"] for feature in shapefile]  # defines the mask area
+    shapes = gpd.read_file(shapefile_filepath, columns=[]).geometry
     with rasterio.open(corresponding_orthomosaic_filepath, "r") as src:
         out_image, out_transform = mask(
             src, shapes, crop=True

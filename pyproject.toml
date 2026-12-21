@@ -1,0 +1,47 @@
+[project]
+name = "treeclust"
+version = "0.1.0"
+description = "Image processing and clustering of tree species"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "geocube",
+    "geopandas",
+    "joblib",
+    "matplotlib",
+    "numpy",
+    "opencv-python-headless",
+    "pandas",
+    "pillow",
+    "pyarrow",
+    "python-dotenv",
+    "rasterio",
+    "rioxarray",
+    "scikit-fuzzy",
+    "scikit-image",
+    "scikit-learn",
+    "scipy",
+    "seaborn",
+    "setuptools",  # Yellowbrick imports distutils on Python 3.14.
+    "shapely",
+    "torch",
+    "torchvision",
+    "tqdm",
+    "umap-learn",
+    "yellowbrick",
+]
+
+[dependency-groups]
+dev = ["ipykernel", "pytest"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }
+torchvision = { index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

@@ -27,11 +27,11 @@ from sklearn.metrics import (
 )
 from sklearn.datasets import make_blobs
 from joblib import Parallel, delayed
-from fcmeans import FCM
 from yellowbrick.cluster import KElbowVisualizer
 from collections import Counter
 
 import label_tools as lt
+from fuzzy import fuzzy_cluster_labels
 from constants import NUMBER_OF_CLASSES
 
 def load_features(features_path: str) -> Tuple[list, NDArray, list]:
@@ -92,7 +92,7 @@ def tsne(features: NDArray, RANDOM_SEED: int) -> Tuple[NDArray, NDArray]:
 
 def elbow_score(reduced_f: NDArray) -> float:  # distortion
     kmean_model = KMeans(n_init="auto", init="k-means++")
-    visualizer = KElbowVisualizer(kmean_model, k=(2, 15), timings=True)
+    visualizer = KElbowVisualizer(kmean_model, k=(2, 15), timings=True, force_model=True)
     visualizer.fit(reduced_f)  # Fit data to visualizer
     return visualizer.elbow_value_
 
@@ -143,7 +143,7 @@ def chooseBestKforKMeansParallel(
     )
     ans = list(zip(k_range, ans))
     results = pd.DataFrame(ans, columns=["k", "Scaled Inertia"]).set_index("k")
-    best_k = results.idxmin()[0]
+    best_k = results.idxmin().iat[0]
     return best_k, results
 
 
@@ -155,14 +155,14 @@ def scaled_insertia(
         scaled_inertia = kMeansRes(scaled_data, k)
         ans.append((k, scaled_inertia))
     results = pd.DataFrame(ans, columns=["k", "Scaled Inertia"]).set_index("k")
-    best_k = results.idxmin()[0]
+    best_k = results.idxmin().iat[0]
     return best_k, results
 
 
 def ch_index(reduced_f: NDArray) -> int:
     model = KMeans(n_init="auto", init="k-means++")
     visualizer = KElbowVisualizer(
-        model, k=(2, 15), metric="calinski_harabasz", timings=True
+        model, k=(2, 15), metric="calinski_harabasz", timings=True, force_model=True
     )
     visualizer.fit(reduced_f)
     return visualizer.elbow_value_
@@ -170,7 +170,9 @@ def ch_index(reduced_f: NDArray) -> int:
 
 def silhouette_score(reduced_f: NDArray) -> int:
     model = KMeans(n_init="auto", init="k-means++")
-    visualizer = KElbowVisualizer(model, k=(2, 15), metric="silhouette", timings=True)
+    visualizer = KElbowVisualizer(
+        model, k=(2, 15), metric="silhouette", timings=True, force_model=True
+    )
     visualizer.fit(reduced_f)
     return visualizer.elbow_value_
 
@@ -305,9 +307,7 @@ def agglo_cl(
 def fuzzy_c_means(
     reduced_f: NDArray, y_gt: list, RANDOM_SEED: int
 ) -> Tuple[list, float, float, float, float, float, float, float, int]:
-    model = FCM(n_clusters=NUMBER_OF_CLASSES, random_state=RANDOM_SEED)
-    model.fit(reduced_f)
-    labels_unmatched = model.predict(reduced_f)
+    labels_unmatched = fuzzy_cluster_labels(reduced_f, NUMBER_OF_CLASSES, RANDOM_SEED)
     y_pred = lt.label_matcher(labels_unmatched, y_gt)
     (
         micro_f1_score,

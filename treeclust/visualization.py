@@ -112,7 +112,7 @@ def pano_plot(features: NDArray, files: list):
         tile = Image.open(img)
         rs = max(1, tile.width / max_dim, tile.height / max_dim)
         tile = tile.resize(
-            (int(tile.width / rs), int(tile.height / rs)), Image.ANTIALIAS
+            (int(tile.width / rs), int(tile.height / rs)), Image.Resampling.LANCZOS
         )
         full_image.paste(
             tile,
